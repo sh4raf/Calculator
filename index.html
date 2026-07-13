@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Integrated Master Calculator</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        }
+
+        body {
+            background-color: #f4f4f7;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .calc-dashboard {
+            background-color: #ffffff;
+            width: 500px;
+            padding: 24px;
+            border-radius: 32px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.06);
+        }
+
+        /* Mode Selector Tabs (Top Level) */
+        .dashboard-nav {
+            display: flex;
+            background-color: #e8e8ed;
+            padding: 4px;
+            border-radius: 14px;
+            margin-bottom: 20px;
+        }
+
+        .nav-btn {
+            flex: 1;
+            border: none;
+            background: transparent;
+            padding: 12px;
+            font-size: 1rem;
+            font-weight: 600;
+            color: #6e6e73;
+            cursor: pointer;
+            border-radius: 10px;
+            transition: all 0.2s ease;
+        }
+
+        .nav-btn.active {
+            background-color: #ffffff;
+            color: #1d1d1f;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+        }
+
+        .mode-panel {
+            display: none;
+        }
+
+        .mode-panel.active {
+            display: block;
+        }
+
+        /* --- MODE 1: SCIENTIFIC STYLE --- */
+        .display {
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end;
+            align-items: flex-end;
+            height: 110px;
+            padding-bottom: 12px;
+            overflow: hidden;
+        }
+
+        .previous-operand {
+            color: #a0a0a5;
+            font-size: 1.1rem;
+            min-height: 1.5rem;
+        }
+
+        .current-operand {
+            color: #1d1d1f;
+            font-size: 2.6rem;
+            font-weight: 500;
+            white-space: nowrap;
+            overflow-x: auto;
+            scrollbar-width: none;
+        }
+
+        .current-operand::-webkit-scrollbar { display: none; }
+
+        .sci-grid {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 10px;
+        }
+
+        .sci-grid button {
+            border: none;
+            outline: none;
+            height: 52px;
+            border-radius: 14px;
+            font-size: 1.2rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.1s ease;
+        }
+
+        .sci-grid button:active { transform: scale(0.96); }
+        .btn-number { background-color: #f5f5f7; color: #1d1d1f; }
+        .btn-number:hover { background-color: #e8e8ed; }
+        .btn-util { background-color: #f5f5f7; color: #6e6e73; }
+        .btn-util:hover { background-color: #e8e8ed; color: #1d1d1f; }
+        .btn-operator { background-color: #ff9f0a; color: #ffffff; font-size: 1.3rem; }
+        .btn-operator:hover { background-color: #e68e07; }
+        .btn-sci { background-color: #f0f0f5; color: #0071e3; font-size: 1.05rem; }
+        .btn-sci:hover { background-color: #e1e1e8; }
+        .btn-equals { background-color: #1d1d1f; color: #ffffff; }
+        .btn-equals:hover { background-color: #323236; }
+        .span-two { grid-column: span 2; }
+
+        /* --- MODE 2: POLYNOMIAL STYLE --- */
+        .poly-tabs {
+            display: flex;
+            background-color: #f5f5f7;
+            padding: 3px;
+            border-radius: 10px;
+            margin-bottom: 16px;
+        }
+
+        .poly-tab-btn {
+            flex: 1;
+            border: none;
+            background: transparent;
+            padding: 8px;
+            font-size: 0.9rem;
+            font-weight: 500;
+            color: #6e6e73;
+            cursor: pointer;
+            border-radius: 7px;
+        }
+
+        .poly-tab-btn.active {
+            background-color: #ffffff;
+            color: #1d1d1f;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.06);
+        }
+
+        .formula-preview {
+            text-align: center;
+            font-size: 1.1rem;
+            color: #86868b;
+            background: #fafafa;
+            padding: 10px;
+            border-radius: 10px;
+            margin-bottom: 16px;
+            font-style: italic;
+        }
+
+        .input-group {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+
+        .input-field { display: flex; flex-direction: column; }
+        .input-field label { font-size: 0.8rem; color: #6e6e73; margin-bottom: 4px; }
+        .input-field input {
+            border: 1px solid #d2d2d7;
+            padding: 10px;
+            border-radius: 8px;
+            font-size: 1rem;
+            outline: none;
+        }
+        .input-field input:focus { border-color: #0071e3; }
+
+        .solve-btn {
+            width: 100%;
+            background-color: #0071e3;
+            color: white;
+            border: none;
+            padding: 12px;
+            font-size: 1.05rem;
+            font-weight: 600;
+            border-radius: 10px;
+            cursor: pointer;
+        }
+        .solve-btn:hover { background-color: #0077ed; }
+
+        .result-box {
+            margin-top: 16px;
+            padding-top: 14px;
+            border-top: 1px solid #e8e8ed;
+            display: none;
+        }
+        .result-section-title { font-size: 0.9rem; font-weight: 600; color: #6e6e73; margin: 8px 0 4px 0; }
+        .root-item, .factor-item {
+            background-color: #f5f5f7;
+            padding: 10px;
+            border-radius: 8px;
+            margin-bottom: 6px;
+            font-family: monospace;
+            font-size: 1rem;
+            color: #1d1d1f;
+        }
+        .factor-item { background-color: #eaf4ff; color: #0071e3; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+    <div class="calc-dashboard">
+        <div class="dashboard-nav">
+            <button class="nav-btn active" onclick="switchMainMode('scientific')">Scientific Calc</button>
+            <button class="nav-btn" onclick="switchMainMode('polynomial')">Equation Solver</button>
+        </div>
+
+        <div id="scientific-panel" class="mode-panel active">
+            <div class="display">
+                <div id="prev-display" class="previous-operand"></div>
+                <div id="curr-display" class="current-operand">0</div>
+            </div>
+            <div class="sci-grid">
+                <button class="btn-sci" data-sci="sin">sin</button>
+                <button class="btn-util" data-action="clear">AC</button>
+                <button class="btn-util" data-action="toggle-sign">±</button>
+                <button class="btn-util" data-action="percent">%</button>
+                <button class="btn-operator" data-operator="÷">÷</button>
+
+                <button class="btn-sci" data-sci="cos">cos</button>
+                <button class="btn-number">7</button>
+                <button class="btn-number">8</button>
+                <button class="btn-number">9</button>
+                <button class="btn-operator" data-operator="×">×</button>
+
+                <button class="btn-sci" data-sci="tan">tan</button>
+                <button class="btn-number">4</button>
+                <button class="btn-number">5</button>
+                <button class="btn-number">6</button>
+                <button class="btn-operator" data-operator="-">-</button>
+
+                <button class="btn-sci" data-sci="ln">ln</button>
+                <button class="btn-number">1</button>
+                <button class="btn-number">2</button>
+                <button class="btn-number">3</button>
+                <button class="btn-operator" data-operator="+">+</button>
+
+                <button class="btn-sci" data-sci="sqrt">√</button>
+                <button class="btn-sci" data-sci="sqr">x²</button>
+                <button class="btn-sci" data-sci="pi">π</button>
+                <button class="btn-sci" data-sci="e">e</button>
+                <button class="btn-operator" data-operator="^">xʸ</button>
+
+                <button class="btn-sci" data-sci="log">log</button>
+                <button class="btn-number span-two">0</button>
+                <button class="btn-number" data-action="decimal">.</button>
+                <button class="btn-equals" data-action="calculate">=</button>
+            </div>
+        </div>
+
+        <div id="polynomial-panel" class="mode-panel">
+            <div class="poly-tabs">
+                <button class="poly-tab-btn active" id="poly-tab-linear" onclick="setPolyMode('linear')">Linear</button>
+                <button class="poly-tab-btn" id="poly-tab-quadratic" onclick="setPolyMode('quadratic')">Quadratic</button>
+                <button class="poly-tab-btn" id="poly-tab-cubic" onclick="setPolyMode('cubic')">Cubic</button>
+            </div>
+
+            <div class="formula-preview" id="formula-text">ax + b = 0</div>
+            <div class="input-group" id="inputs-container"></div>
+            <button class="solve-btn" onclick="solvePolynomial()">Calculate & Factor</button>
+
+            <div class="result-box" id="result-box">
+                <div class="result-section-title">Factored Expression form:</div>
+                <div id="factors-output"></div>
+                
+                <div class="result-section-title" style="margin-top: 12px;">Calculated Roots:</div>
+                <div id="roots-output"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- MULTI-PANEL NAVIGATION CONTROL ---
+        defPolyMode = 'linear';
+        function switchMainMode(mode) {
+            document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+            document.querySelectorAll('.mode-panel').forEach(p => p.classList.remove('active'));
+            
+            if(mode === 'scientific') {
+                event.target.classList.add('active');
+                document.getElementById('scientific-panel').classList.add('active');
+            } else {
+                event.target.classList.add('active');
+                document.getElementById('polynomial-panel').classList.add('active');
+                setPolyMode(defPolyMode);
+            }
+        }
+
+        // --- ENGINE 1: SCIENTIFIC CALCULATOR ENGINE ---
+        const prevDisplay = document.getElementById('prev-display');
+        const currDisplay = document.getElementById('curr-display');
+        const sciGrid = document.querySelector('.sci-grid');
+
+        let currentInput = '0', previousInput = '', operation = undefined, shouldResetDisplay = false;
+
+        sciGrid.addEventListener('click', e => {
+            if (!e.target.matches('button')) return;
+            const btn = e.target;
+            const action = btn.dataset.action;
+            const operator = btn.dataset.operator;
+            const sci = btn.dataset.sci;
+            const value = btn.textContent;
+
+            if (!action && !operator && !sci) {
+                if (currentInput === '0' || shouldResetDisplay) { currentInput = value; shouldResetDisplay = false; }
+                else { if (currentInput.length < 14) currentInput += value; }
+            } else if (operator) {
+                if (previousInput !== '') computeSci();
+                operation = operator; previousInput = currentInput; shouldResetDisplay = true;
+            } else if (sci) {
+                let val = parseFloat(currentInput);
+                if (!isNaN(val) || sci === 'pi' || sci === 'e') {
+                    if (sci === 'pi') currentInput = Math.PI.toString();
+                    else if (sci === 'e') currentInput = Math.E.toString();
+                    else if (sci === 'sin') currentInput = Math.sin(val * Math.PI / 180).toFixed(10);
+                    else if (sci === 'cos') currentInput = Math.cos(val * Math.PI / 180).toFixed(10);
+                    else if (sci === 'tan') currentInput = Math.tan(val * Math.PI / 180).toFixed(10);
+                    else if (sci === 'sqrt') currentInput = val < 0 ? "Error" : Math.sqrt(val).toString();
+                    else if (sci === 'sqr') currentInput = Math.pow(val, 2).toString();
+                    else if (sci === 'log') currentInput = val <= 0 ? "Error" : Math.log10(val).toString();
+                    else if (sci === 'ln') currentInput = val <= 0 ? "Error" : Math.log(val).toString();
+                    
+                    if(currentInput !== "Error") currentInput = parseFloat(parseFloat(currentInput).toFixed(8)).toString();
+                    shouldResetDisplay = true;
+                }
+            } else {
+                if (action === 'clear') { currentInput = '0'; previousInput = ''; operation = undefined; }
+                if (action === 'decimal' && !currentInput.includes('.')) currentInput += '.';
+                if (action === 'toggle-sign' && currentInput !== '0') currentInput = (parseFloat(currentInput) * -1).toString();
+                if (action === 'percent') currentInput = (parseFloat(currentInput) / 100).toString();
+                if (action === 'calculate') { computeSci(); operation = undefined; }
+            }
+            updateSciDisplay();
+        });
+
+        function computeSci() {
+            let comp, prev = parseFloat(previousInput), curr = parseFloat(currentInput);
+            if (isNaN(prev) || isNaN(curr)) return;
+            if (operation === '+') comp = prev + curr;
+            else if (operation === '-') comp = prev - curr;
+            else if (operation === '×') comp = prev * curr;
+            else if (operation === '÷') comp = curr === 0 ? "Error" : prev / curr;
+            else if (operation === '^') comp = Math.pow(prev, curr);
+            currentInput = comp === "Error" ? "Error" : parseFloat(comp.toFixed(8)).toString();
+            previousInput = '';
+        }
+
+        function updateSciDisplay() {
+            currDisplay.textContent = currentInput;
+            prevDisplay.textContent = operation ? `${previousInput} ${operation}` : '';
+        }
+
+        // --- ENGINE 2: POLYNOMIAL SOLVER & FACTOR MACHINE ---
+        let polyMode = 'linear';
+        function setPolyMode(mode) {
+            polyMode = mode; defPolyMode = mode;
+            document.querySelectorAll('.poly-tab-btn').forEach(b => b.classList.remove('active'));
+            document.getElementById(`poly-tab-${mode}`).classList.add('active');
+            
+            const formulaText = document.getElementById('formula-text');
+            const container = document.getElementById('inputs-container');
+            container.innerHTML = '';
+            document.getElementById('result-box').style.display = 'none';
+
+            if (mode === 'linear') { formulaText.innerHTML = 'ax + b = 0'; container.innerHTML = createInput('a') + createInput('b'); }
+            else if (mode === 'quadratic') { formulaText.innerHTML = 'ax² + bx + c = 0'; container.innerHTML = createInput('a') + createInput('b') + createInput('c'); }
+            else if (mode === 'cubic') { formulaText.innerHTML = 'ax³ + bx² + cx + d = 0'; container.innerHTML = createInput('a') + createInput('b') + createInput('c') + createInput('d'); }
+        }
+
+        function createInput(v) { return `<div class="input-field"><label>Coefficient ${v}</label><input type="number" id="poly-${v}" step="any" value="0"></div>`; }
+        function getP(v) { return parseFloat(document.getElementById(`poly-${v}`).value) || 0; }
+        
+        // Helper to turn decimal fractions into clean fractional factor pairs (e.g. 1.5 -> 3/2 -> 2x - 3)
+        defP = (val) => parseFloat(val.toFixed(4));
+        function findFraction(decimal) {
+            let bestRootNum = 1, bestRootDen = 1, minErr = 1;
+            for (let den = 1; den <= 100; den++) {
+                let num = Math.round(decimal * den);
+                let err = Math.abs(decimal - (num / den));
+                if (err < minErr) { minErr = err; bestRootNum = num; bestRootDen = den; }
+                if (err < 1e-6) break;
+            }
+            return { num: bestRootNum, den: bestRootDen };
+        }
+
+        function makeFactorStr(rootVal) {
+            if (typeof rootVal === 'string' && rootVal.includes('i')) return "Irrational/Complex Bracket Pair";
+            let frac = findFraction(rootVal);
+            let a = frac.den, b = -frac.num;
+            let aStr = a === 1 ? "x" : a + "x";
+            let bStr = b >= 0 ? "+ " + b : "- " + Math.abs(b);
+            return `(${aStr} ${bStr})`;
+        }
+
+        function solvePolynomial() {
+            const box = document.getElementById('result-box');
+            const rOut = document.getElementById('roots-output');
+            const fOut = document.getElementById('factors-output');
+            rOut.innerHTML = ''; fOut.innerHTML = '';
+
+            let roots = [], factorsArr = [];
+
+            if (polyMode === 'linear') {
+                let a = getP('a'), b = getP('b');
+                if (a === 0) { roots = b === 0 ? ["Infinite Solutions"] : ["No Solution"]; factorsArr = ["N/A"]; }
+                else { let r = -b/a; roots.push(defP(r)); factorsArr.push(makeFactorStr(r)); }
+            } 
+            else if (polyMode === 'quadratic') {
+                let a = getP('a'), b = getP('b'), c = getP('c');
+                if (a === 0) { return setPolyMode('linear'); }
+                let disc = b*b - 4*a*c;
+                if (disc >= 0) {
+                    let r1 = (-b + Math.sqrt(disc)) / (2*a), r2 = (-b - Math.sqrt(disc)) / (2*a);
+                    roots.push(defP(r1)); roots.push(defP(r2));
+                    // Check if factoring scalar a applies
+                    let lead = a !== 1 ? (a === -1 ? "-" : a) : "";
+                    factorsArr.push(`${lead}${makeFactorStr(r1)}${makeFactorStr(r2)}`);
+                } else {
+                    let real = defP(-b/(2*a)), imag = defP(Math.sqrt(-disc)/(2*a));
+                    roots.push(`${real} + ${imag}i`, `${real} - ${imag}i`);
+                    factorsArr.push(`Irreducible over Real Numbers`);
+                }
+            } 
+            else if (polyMode === 'cubic') {
+                let a = getP('a'), b = getP('b'), c = getP('c'), d = getP('d');
+                if (a === 0) return setPolyMode('quadratic');
+                // General Cardan strategy for Cubic roots
+                let f = ((3*c/a) - ((b*b)/(a*a))) / 3, g = ((2*(b**3)/(a**3)) - (9*b*c/(a**2)) + (27*d/a)) / 27;
+                let h = (g**2/4) + (f**3/27);
+                if (h > 0) {
+                    let R = -(g/2) + Math.sqrt(h), S = Math.cbrt(R), T = -(g/2) - Math.sqrt(h), U = Math.cbrt(T);
+                    roots.push(defP((S + U) - (b/(3*a))) + " (Real Root)");
+                    factorsArr.push("Complex factoring bounds apply");
+                } else if (f === 0 && g === 0 && h === 0) {
+                    let r = -Math.cbrt(d/a); roots.push(defP(r) + " (Triple Root)");
+                    factorsArr.push(`${a !== 1 ? a : ""}${makeFactorStr(r)}³`);
+                } else {
+                    let i = Math.sqrt((g**2/4)-h), j = Math.cbrt(i), k = Math.acos(-(g/(2*i))), P = -(b/(3*a));
+                    let r1 = 2*j*Math.cos(k/3) - (b/(3*a)), r2 = -j*(Math.cos(k/3)+Math.sqrt(3)*Math.sin(k/3))+P, r3 = -j*(Math.cos(k/3)-Math.sqrt(3)*Math.sin(k/3))+P;
+                    roots.push(defP(r1), defP(r2), defP(r3));
+                    factorsArr.push(`${a !== 1 ? a : ""}${makeFactorStr(r1)}${makeFactorStr(r2)}${makeFactorStr(r3)}`);
+                }
+            }
+
+            roots.forEach((r, idx) => { rOut.innerHTML += `<div class="root-item">x<sub>${idx+1}</sub> = ${r}</div>`; });
+            factorsArr.forEach(f => { fOut.innerHTML += `<div class="factor-item">${f}</div>`; });
+            box.style.display = 'block';
+        }
+        
+        // Boot execution setup
+        setPolyMode('linear');
+    </script>
+</body>
+</html>
